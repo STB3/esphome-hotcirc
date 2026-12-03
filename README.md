@@ -2,6 +2,8 @@
 
 <a href="https://lectronz.com/products/hotcirc-smart-hot-water-circulation-controller"><img src="pictures/lectronz_banner.svg" alt="Buy the HotCirc interface PCB on Lectronz" width="800"></a>
 
+<a href="https://www.heise.de/select/make/2026/7/2628608544593085992"><img src="pictures/make_banner.svg" alt="Featured in Make: 7/2026 - Zirkulationspumpe smart steuern (German article on heise+)" width="800"></a>
+
 A self-learning hot water circulation pump controller built on ESPHome. The system detects water usage patterns, builds a weekly schedule, and pre-heats the circulation loop so hot water is available at the tap without waiting.
 
 Three hardware variants are supported, all sharing the same core component.
@@ -669,6 +671,7 @@ esphome-hotcirc/
   pictures/
     heatmap.png                            # Heatmap screenshot
     lectronz_banner.svg                    # Clickable store banner (Lectronz)
+    make_banner.svg                        # Clickable banner for the Make: 7/2026 article
     Homeassistant.png                      # Home Assistant screenshot
     hotcirc_m5stickc-plus/                 # M5StickC Plus2 photos
     hotcirc_red/                           # Red / ESP32-C6 photos + schematic PDF

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="160" viewBox="0 0 800 160">
+  <defs>
+    <clipPath id="card"><rect width="800" height="160" rx="6"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#card)">
+    <rect width="800" height="160" fill="#ffffff"/>
+    <!-- magazine panel -->
+    <rect width="176" height="160" fill="#e2001a"/>
+    <rect x="176" width="4" height="160" fill="#1a1a1a"/>
+  </g>
+  <rect x="0.5" y="0.5" width="799" height="159" rx="6" fill="none" stroke="#dbdee3"/>
+
+  <!-- magazine name + issue -->
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" text-anchor="middle">
+    <text x="88" y="86" font-size="50" font-weight="900" fill="#ffffff" letter-spacing="-1">Make:</text>
+    <text x="88" y="116" font-size="17" font-weight="700" fill="#ffffff" opacity="0.9">Issue 7/2026</text>
+  </g>
+
+  <!-- article text -->
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+    <text x="208" y="44" font-size="13" font-weight="700" fill="#e2001a" letter-spacing="1.5">AS FEATURED IN MAKE: GERMANY</text>
+    <text x="208" y="80" font-size="30" font-weight="800" fill="#1a1a1a">Zirkulationspumpe smart steuern</text>
+    <text x="208" y="108" font-size="14" fill="#5a5f6a">The HotCirc project as a step-by-step build guide</text>
+    <text x="208" y="128" font-size="14" fill="#5a5f6a">German article · heise+</text>
+  </g>
+
+  <!-- button -->
+  <g transform="translate(608 102)">
+    <rect width="168" height="40" rx="6" fill="#1a1a1a"/>
+    <g transform="translate(24 20)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M -9 -7 q 4.5 -2 9 0 v 14 q -4.5 -2 -9 0 z"/>
+      <path d="M 0 -7 q 4.5 -2 9 0 v 14 q -4.5 -2 -9 0"/>
+    </g>
+    <text x="100" y="26" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#ffffff">Read article</text>
+  </g>
+</svg>
