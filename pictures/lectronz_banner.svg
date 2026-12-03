@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="160" viewBox="0 0 800 160">
+  <defs>
+    <clipPath id="card"><rect width="800" height="160" rx="6"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#card)">
+    <!-- light page body -->
+    <rect width="800" height="160" fill="#ffffff"/>
+    <!-- dark header-style panel -->
+    <rect width="176" height="160" fill="#090a0c"/>
+    <!-- accent stripe -->
+    <rect x="176" width="4" height="160" fill="#3298dc"/>
+  </g>
+  <rect x="0.5" y="0.5" width="799" height="159" rx="6" fill="none" stroke="#dbdee3"/>
+
+  <!-- round display motif -->
+  <g transform="translate(88 80)">
+    <circle r="54" fill="#000"/>
+    <circle r="54" fill="none" stroke="#2e333d" stroke-width="2"/>
+    <path d="M -21.0 36.4 A 42 42 0 1 1 21.0 36.4" fill="none" stroke="#2e333d" stroke-width="6" stroke-linecap="round"/>
+    <path d="M -21.0 36.4 A 42 42 0 1 1 41.4 -7.3" fill="none" stroke="#3298dc" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="41.4" cy="-7.3" r="6" fill="#fff"/>
+    <text y="-4" text-anchor="middle" font-family="Roboto, Arial, sans-serif" font-size="13" font-weight="700"><tspan fill="#ff8a1f">Hot</tspan><tspan fill="#f3f4f6">Circ</tspan></text>
+    <text y="15" text-anchor="middle" font-family="Roboto, Arial, sans-serif" font-size="10" fill="#9aa1ad">ECO 120</text>
+  </g>
+
+  <!-- product text -->
+  <g font-family="Roboto, Arial, sans-serif">
+    <text x="208" y="62" font-size="26" font-weight="800" fill="#404654">Hot Water Circulation Controller</text>
+    <text x="208" y="92" font-size="26" font-weight="800" fill="#404654">Interface PCB</text>
+    <text x="208" y="122" font-size="14" fill="#6b7280">Assembled &amp; tested · for the UEDX4646 round display</text>
+  </g>
+
+  <!-- button -->
+  <g transform="translate(608 92)">
+    <rect width="168" height="42" rx="6" fill="#3298dc"/>
+    <g transform="translate(22 21)" fill="none" stroke="#02090d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M -8 -8 h 3 l 3 11 h 10 l 3 -8 h -14"/>
+      <circle cx="0" cy="7" r="1.6" fill="#02090d"/>
+      <circle cx="8" cy="7" r="1.6" fill="#02090d"/>
+    </g>
+    <text x="99" y="27" text-anchor="middle" font-family="Roboto, Arial, sans-serif" font-size="16" font-weight="500" fill="#02090d">Buy on Lectronz</text>
+  </g>
+</svg>

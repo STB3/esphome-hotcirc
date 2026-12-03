@@ -1,5 +1,7 @@
 # ESPHome HotCirc - Smart Hot Water Circulation Controller
 
+<a href="https://lectronz.com/products/hotcirc-smart-hot-water-circulation-controller"><img src="pictures/lectronz_banner.svg" alt="Buy the HotCirc interface PCB on Lectronz" width="800"></a>
+
 A self-learning hot water circulation pump controller built on ESPHome. The system detects water usage patterns, builds a weekly schedule, and pre-heats the circulation loop so hot water is available at the tap without waiting.
 
 Three hardware variants are supported, all sharing the same core component.
@@ -590,7 +592,7 @@ This applies to all three variants. The LED feedback is only available on the Re
 ### Prerequisites
 
 - A recent [ESPHome](https://esphome.io/) release (the configurations use `one_wire` + `dallas_temp`, `web_server` version 3, and on the UEDX variant `mipi_spi` and LVGL)
-- One of the three supported boards
+- One of the three supported boards (UEDX4646 interface PCB available on [Lectronz](https://lectronz.com/products/hotcirc-smart-hot-water-circulation-controller))
 - Two DS18B20 temperature sensors
 - An ESPHome-based smart plug (UEDX/M5StickC variants, see [Recommended Smart Plug](#recommended-smart-plug-nous-a1t)) or a Vortex BWO155 circulation pump with the special PCB (Red variant)
 
@@ -666,6 +668,7 @@ esphome-hotcirc/
   pcb/                                     # PCB design files
   pictures/
     heatmap.png                            # Heatmap screenshot
+    lectronz_banner.svg                    # Clickable store banner (Lectronz)
     Homeassistant.png                      # Home Assistant screenshot
     hotcirc_m5stickc-plus/                 # M5StickC Plus2 photos
     hotcirc_red/                           # Red / ESP32-C6 photos + schematic PDF
@@ -724,7 +727,7 @@ HotCirc uses two licenses: the **software is open source (GPLv3)**, the **hardwa
 - Offer HotCirc hardware as part of a paid product or service, including installation services
 - Remove or hide the attribution on the PCB or in the design files
 
-Commercial hardware licenses are available on request via GitHub ([STB3](https://github.com/STB3)). Original HotCirc hardware is available directly from the author.
+Commercial hardware licenses are available on request via GitHub ([STB3](https://github.com/STB3)). Original HotCirc hardware is available directly from the author in the [Lectronz store](https://lectronz.com/products/hotcirc-smart-hot-water-circulation-controller).
 
 ### Software
 
