@@ -382,9 +382,11 @@ The heatmap displays a 7-day by 48-slot grid. Each cell represents a 30-minute t
 |---|---|---|
 | Dark gray | 0 | No learned activity |
 | Blue | 1 - 49 | Low activity |
-| Green | 50 - 99 | Moderate activity |
-| Orange | 100 - 149 | High activity |
-| Red | 150 - 255 | Peak activity |
+| Green | 50 - 119 | Moderate activity |
+| Orange | 120 - 189 | High activity |
+| Red | 190 - 255 | Peak activity |
+
+The thresholds are the same as on the UEDX4646 display heatmap page.
 
 Cells where the value meets or exceeds the current ECO level are highlighted with a yellow border and a lightning bolt icon, indicating the pump would be triggered during that time slot.
 

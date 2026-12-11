@@ -16,7 +16,7 @@
  *   attribute:     Attributname (Standard "days")
  *   eco_entity:    number/sensor mit aktuellem ECO-Level (überschreibt JSON)
  *   eco_level:     fester ECO-Level, falls weder JSON noch eco_entity ihn liefern
- *   thresholds:    Farbgrenzen, Standard [50, 100, 150]
+ *   thresholds:    Farbgrenzen, Standard [50, 120, 190] (wie Geraete-Display)
  *   title:         Kartentitel
  *   show_stats:    Statistikzeile anzeigen (Standard true)
  *   show_legend:   Legende anzeigen (Standard true)
@@ -82,7 +82,7 @@ class HotCircHeatmapCard extends HTMLElement {
     }
     this._config = {
       attribute: "days",
-      thresholds: [50, 100, 150],
+      thresholds: [50, 120, 190],  // gleiche Stufen wie Display und Heatmap-HTML
       show_stats: true,
       show_legend: true,
       ...config,

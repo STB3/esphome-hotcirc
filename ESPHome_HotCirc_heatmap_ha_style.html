@@ -652,9 +652,10 @@
             const style = getComputedStyle(root);
             
             if (value === 0) return style.getPropertyValue('--heat-none').trim();
+            // Same thresholds as the device display (esphome-hotcirc_gui.yaml)
             if (value < 50) return style.getPropertyValue('--heat-low').trim();
-            if (value < 100) return style.getPropertyValue('--heat-medium').trim();
-            if (value < 150) return style.getPropertyValue('--heat-high').trim();
+            if (value < 120) return style.getPropertyValue('--heat-medium').trim();
+            if (value < 190) return style.getPropertyValue('--heat-high').trim();
             return style.getPropertyValue('--heat-peak').trim();
         }
 
@@ -747,9 +748,9 @@
                         <div class="legend-labels">
                             <span>0</span>
                             <span>50</span>
-                            <span>100</span>
-                            <span>150</span>
-                            <span>200+</span>
+                            <span>120</span>
+                            <span>190</span>
+                            <span>255</span>
                         </div>
                     </div>
                 </div>
