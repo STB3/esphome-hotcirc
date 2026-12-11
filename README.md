@@ -416,6 +416,8 @@ The file `ESPHome_HotCirc_heatmap_ha_style.html` is a standalone web page that v
 
 The IP is saved in your browser's local storage so you only need to enter it once.
 
+> **Note:** Since ESPHome 2026.7.0 the web server rejects cross-origin browser requests with HTTP 403 unless the page's origin is listed in `web_server: allowed_origins`. An HTML file opened locally (`file://`) sends the origin `null`, which ESPHome does not accept as an entry, so the shipped YAML files use `"*"` (any origin). If you only serve the page from a web server (e.g. Home Assistant under `/local/`), you can replace `"*"` with that origin, e.g. `"http://192.168.178.10:8123"`. `allowed_origins` is not an access control; use `web_server: auth:` to restrict access. The Home Assistant REST sensor and the Lovelace card are not affected, because they do not send an `Origin` header to the device.
+
 ### What it shows
 
 The heatmap displays a 7-day by 48-slot grid. Each cell represents a 30-minute time window and is color-coded by learned usage intensity:
