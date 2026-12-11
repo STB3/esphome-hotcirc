@@ -2,9 +2,11 @@ esphome:
   name: esphome-hotcirc-uedx4646
   name_add_mac_suffix: false
   comment: HotCirc hot water circulation controller
-  platformio_options:
-    build_flags: "-DBOARD_HAS_PSRAM"
-    board_build.arduino.memory_type: qio_opi
+  # build_flags direkt unter esphome: (platformio_options->build_flags ist
+  # deprecated und entfaellt mit ESPHome 2026.12.0). memory_type entfernt -
+  # wird mit dem nativen ESP-IDF-Toolchain ignoriert, PSRAM kommt aus psram:.
+  build_flags:
+    - "-DBOARD_HAS_PSRAM"
   on_boot:
     priority: 600  # Run early, before components initialize
     then:
@@ -65,6 +67,8 @@ preferences:
 packages:
   gui:     !include packages/esphome-hotcirc_gui.yaml
   dimming: !include packages/esphome-hotcirc_dimming.yaml
+  # Schreibzugriff fuer den Lernmatrix-Editor (Heatmap-HTML)
+  matrix_edit: !include packages/esphome-hotcirc_matrix_edit.yaml
 
 external_components:
   - source:

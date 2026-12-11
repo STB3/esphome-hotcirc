@@ -126,25 +126,31 @@ substitutions:
 #  type: BINARY: Alpha-Kanal wird als 1-bit-Maske verwendet (transparent/opak).
 #  Recolor übermalt alle opaken Pixel mit der Zielfarbe – funktioniert nur
 #  mit BINARY zuverlässig, nicht mit RGB/RGBA.
+#  Neues Format (altes Format entfaellt mit ESPHome 2027.1.0): jedes Bild ist ein
+#  Plattform-Eintrag  "- platform: file".
 #  Voraussetzung: Icon-Pixel müssen im Alpha-Kanal opak sein (α > 127).
 #  Falls das Icon dunkel/schwarz ist: in einem Bildeditor aufhellen oder
 #  den Alpha-Kanal als Maske neu aufbauen (Pixel weiß, Alpha aus Original).
 image:
-  - file: packages/pump_icon.png
+  - platform: file
+    file: packages/pump_icon.png
     id: pump_icon
     type: BINARY
     resize: 85x85
 
 # === Pump Animation Frames (green, running state) ===========================
-  - file: packages/pump_icon_f0.png
+  - platform: file
+    file: packages/pump_icon_f0.png
     id: pump_icon_f0
     type: BINARY
     resize: 85x85
-  - file: packages/pump_icon_f1.png
+  - platform: file
+    file: packages/pump_icon_f1.png
     id: pump_icon_f1
     type: BINARY
     resize: 85x85
-  - file: packages/pump_icon_f2.png
+  - platform: file
+    file: packages/pump_icon_f2.png
     id: pump_icon_f2
     type: BINARY
     resize: 85x85
@@ -155,13 +161,16 @@ image:
 #  (show/hide wie bei den Pump-Icons). Disabled -> keiner sichtbar (Schwarz).
 #  Roh-Flash: ~424 KB pro Bild (466*466*2). Bei Flash-Knappheit: resize auf
 #  233x233 und im Widget per zoom: 512 hochziehen (spart ~75 %).
-  - file: packages/bg_idle_blue.png
+  - platform: file
+    file: packages/bg_idle_blue.png
     id: bg_idle_blue
     type: RGB565
-  - file: packages/bg_running_orange.png
+  - platform: file
+    file: packages/bg_running_orange.png
     id: bg_running_orange
     type: RGB565
-  - file: packages/bg_disinfection_magenta.png
+  - platform: file
+    file: packages/bg_disinfection_magenta.png
     id: bg_disinfection_magenta
     type: RGB565
 
@@ -414,7 +423,7 @@ lvgl:
         # ── Pump Icon (center) – zwei Ebenen für zuverlässiges Umfärben ────
         # img_pump_idle: weiß  (sichtbar im Ruhezustand)
         # img_pump_run:  green (visible when pump running)
-        # Umschalten per LV_OBJ_FLAG_HIDDEN im Lambda
+        # Umschalten per lv_obj_set_hidden() im Lambda
         - image:
             id: img_pump_idle
             src: pump_icon
@@ -827,9 +836,9 @@ interval:
             lv_obj_set_style_text_color(id(lbl_pump_status),
               lv_color_hex(0xE040FB), LV_PART_MAIN);
             // Hintergrund: magenta-Glow
-            lv_obj_add_flag  (id(img_bg_blue),    LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag  (id(img_bg_orange),  LV_OBJ_FLAG_HIDDEN);
-            lv_obj_clear_flag(id(img_bg_magenta), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(id(img_bg_blue), true);
+            lv_obj_set_hidden(id(img_bg_orange), true);
+            lv_obj_set_hidden(id(img_bg_magenta), false);
           } else if (status.find("Running") != std::string::npos || status.find("Forced") != std::string::npos) {
             arc_color       = lv_color_hex(0xFF8C5A);
             dot_color       = lv_color_hex(0xFF8C5A);
@@ -837,9 +846,9 @@ interval:
             lv_obj_set_style_text_color(id(lbl_pump_status),
               lv_color_hex(0xFF8C5A), LV_PART_MAIN);
             // Hintergrund: warmer Glow
-            lv_obj_add_flag  (id(img_bg_blue),    LV_OBJ_FLAG_HIDDEN);
-            lv_obj_clear_flag(id(img_bg_orange),  LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag  (id(img_bg_magenta), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(id(img_bg_blue), true);
+            lv_obj_set_hidden(id(img_bg_orange), false);
+            lv_obj_set_hidden(id(img_bg_magenta), true);
           } else if (status.find("Disabled") != std::string::npos) {
             arc_color       = lv_color_hex(0x909090);
             dot_color       = lv_color_hex(0x909090);
@@ -847,9 +856,9 @@ interval:
             lv_obj_set_style_text_color(id(lbl_pump_status),
               lv_color_hex(0x909090), LV_PART_MAIN);
             // Hintergrund: keiner (reines Schwarz, "kalt/inaktiv")
-            lv_obj_add_flag  (id(img_bg_blue),    LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag  (id(img_bg_orange),  LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag  (id(img_bg_magenta), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(id(img_bg_blue), true);
+            lv_obj_set_hidden(id(img_bg_orange), true);
+            lv_obj_set_hidden(id(img_bg_magenta), true);
           } else {
             arc_color       = lv_color_hex(0x5BAAFF);
             dot_color       = lv_color_hex(0xFFFFFF);
@@ -857,9 +866,9 @@ interval:
             lv_obj_set_style_text_color(id(lbl_pump_status),
               lv_color_hex(0x909090), LV_PART_MAIN);
             // Hintergrund: blauer Glow (Idle / Learning / Water draw / Standby)
-            lv_obj_clear_flag(id(img_bg_blue),    LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag  (id(img_bg_orange),  LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag  (id(img_bg_magenta), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(id(img_bg_blue), false);
+            lv_obj_set_hidden(id(img_bg_orange), true);
+            lv_obj_set_hidden(id(img_bg_magenta), true);
           }
 
           // Arc-Indikatorfarbe (LVGL v8: LV_PART_INDICATOR)
@@ -873,29 +882,29 @@ interval:
                          ||  status.find("Forced")  != std::string::npos)
                          &&  !p_disinfect;
           bool p_dis      = status.find("Disabled")  != std::string::npos;
-          if (p_disinfect) { lv_obj_clear_flag(id(img_pump_disinfect),LV_OBJ_FLAG_HIDDEN);
-                             lv_obj_add_flag  (id(img_pump_idle),      LV_OBJ_FLAG_HIDDEN);
-                             lv_obj_add_flag  (id(img_pump_run_f0),   LV_OBJ_FLAG_HIDDEN);
-                             lv_obj_add_flag  (id(img_pump_run_f1),   LV_OBJ_FLAG_HIDDEN);
-                             lv_obj_add_flag  (id(img_pump_run_f2),   LV_OBJ_FLAG_HIDDEN);
-                             lv_obj_add_flag  (id(img_pump_dis),      LV_OBJ_FLAG_HIDDEN); }
+          if (p_disinfect) { lv_obj_set_hidden(id(img_pump_disinfect), false);
+                             lv_obj_set_hidden(id(img_pump_idle), true);
+                             lv_obj_set_hidden(id(img_pump_run_f0), true);
+                             lv_obj_set_hidden(id(img_pump_run_f1), true);
+                             lv_obj_set_hidden(id(img_pump_run_f2), true);
+                             lv_obj_set_hidden(id(img_pump_dis), true); }
           else if (p_run)  { // Frames werden vom anim_pump-Intervall gesteuert;
                              // hier nur idle/dis/disinfect ausblenden
-                             lv_obj_add_flag  (id(img_pump_idle),      LV_OBJ_FLAG_HIDDEN);
-                             lv_obj_add_flag  (id(img_pump_dis),       LV_OBJ_FLAG_HIDDEN);
-                             lv_obj_add_flag  (id(img_pump_disinfect), LV_OBJ_FLAG_HIDDEN); }
-          else if (p_dis)  { lv_obj_clear_flag(id(img_pump_dis),       LV_OBJ_FLAG_HIDDEN);
-                             lv_obj_add_flag  (id(img_pump_idle),      LV_OBJ_FLAG_HIDDEN);
-                             lv_obj_add_flag  (id(img_pump_run_f0),   LV_OBJ_FLAG_HIDDEN);
-                             lv_obj_add_flag  (id(img_pump_run_f1),   LV_OBJ_FLAG_HIDDEN);
-                             lv_obj_add_flag  (id(img_pump_run_f2),   LV_OBJ_FLAG_HIDDEN);
-                             lv_obj_add_flag  (id(img_pump_disinfect),LV_OBJ_FLAG_HIDDEN); }
-          else             { lv_obj_clear_flag(id(img_pump_idle),      LV_OBJ_FLAG_HIDDEN);
-                             lv_obj_add_flag  (id(img_pump_run_f0),   LV_OBJ_FLAG_HIDDEN);
-                             lv_obj_add_flag  (id(img_pump_run_f1),   LV_OBJ_FLAG_HIDDEN);
-                             lv_obj_add_flag  (id(img_pump_run_f2),   LV_OBJ_FLAG_HIDDEN);
-                             lv_obj_add_flag  (id(img_pump_dis),      LV_OBJ_FLAG_HIDDEN);
-                             lv_obj_add_flag  (id(img_pump_disinfect),LV_OBJ_FLAG_HIDDEN); }
+                             lv_obj_set_hidden(id(img_pump_idle), true);
+                             lv_obj_set_hidden(id(img_pump_dis), true);
+                             lv_obj_set_hidden(id(img_pump_disinfect), true); }
+          else if (p_dis)  { lv_obj_set_hidden(id(img_pump_dis), false);
+                             lv_obj_set_hidden(id(img_pump_idle), true);
+                             lv_obj_set_hidden(id(img_pump_run_f0), true);
+                             lv_obj_set_hidden(id(img_pump_run_f1), true);
+                             lv_obj_set_hidden(id(img_pump_run_f2), true);
+                             lv_obj_set_hidden(id(img_pump_disinfect), true); }
+          else             { lv_obj_set_hidden(id(img_pump_idle), false);
+                             lv_obj_set_hidden(id(img_pump_run_f0), true);
+                             lv_obj_set_hidden(id(img_pump_run_f1), true);
+                             lv_obj_set_hidden(id(img_pump_run_f2), true);
+                             lv_obj_set_hidden(id(img_pump_dis), true);
+                             lv_obj_set_hidden(id(img_pump_disinfect), true); }
           lv_label_set_text(id(lbl_pump_status), status.c_str());
           // ECO-Label-Farbe
           lv_obj_set_style_text_color(id(lbl_eco), eco_text_color, LV_PART_MAIN);
@@ -915,8 +924,8 @@ interval:
 
           if (plug_ok) {
             // WiFi und RSSI ausblenden
-            lv_obj_add_flag(id(lbl_wifi), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag(id(lbl_rssi), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(id(lbl_wifi), true);
+            lv_obj_set_hidden(id(lbl_rssi), true);
 
             // Plug-Label zentriert positionieren
             lv_obj_set_style_text_align(id(lbl_plug), LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
@@ -948,8 +957,8 @@ interval:
             }
           } else {
             // WiFi und RSSI einblenden
-            lv_obj_clear_flag(id(lbl_wifi), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_clear_flag(id(lbl_rssi), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(id(lbl_wifi), false);
+            lv_obj_set_hidden(id(lbl_rssi), false);
 
             // Plug-Label zurück auf ursprüngliche rechte Position
             lv_obj_set_style_text_align(id(lbl_plug), LV_TEXT_ALIGN_LEFT, LV_PART_MAIN);
@@ -1000,9 +1009,9 @@ interval:
           };
           for (int i = 0; i < 3; i++) {
             if (i == id(anim_frame))
-              lv_obj_clear_flag(frames[i], LV_OBJ_FLAG_HIDDEN);
+              lv_obj_set_hidden(frames[i], false);
             else
-              lv_obj_add_flag(frames[i], LV_OBJ_FLAG_HIDDEN);
+              lv_obj_set_hidden(frames[i], true);
           }
 
   # Heatmap neu zeichnen (langsamer Intervall – 30s reicht)

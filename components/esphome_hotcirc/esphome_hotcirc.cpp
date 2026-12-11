@@ -7,6 +7,9 @@
 // esphome namespace) and have been removed.
 #include "esphome/core/hal.h"
 #include <cmath>
+// uint32_t ist unter ESP-IDF 5 "long unsigned int" -> fuer Log-Formate
+// PRIu32 / PRIX32 statt %u / %X verwenden (portabel ueber alle Targets).
+#include <cinttypes>
 
 namespace esphome {
 namespace esphome_hotcirc {
@@ -58,7 +61,7 @@ void HotWaterController::loop() {
   static uint32_t last = 0;
   uint32_t now = millis();
   if (last && now - last > 500)
-    ESP_LOGW(TAG, "loop gap %u ms", now - last);
+    ESP_LOGW(TAG, "loop gap %" PRIu32 " ms", now - last);
   last = now;
 
   if (!clock_ || !clock_->now().is_valid()) {
@@ -73,7 +76,7 @@ void HotWaterController::loop() {
   if (!decay_day_initialized) {
     last_decay_day_ = clock_->now().day_of_year;
     decay_day_initialized = true;
-    ESP_LOGI(TAG, "Initialized last_decay_day_ to current day: %d (prevents decay on boot)", last_decay_day_);
+    ESP_LOGI(TAG, "Initialized last_decay_day_ to current day: %" PRIu32 " (prevents decay on boot)", last_decay_day_);
   }
 
   // Check for vacation mode (24h with no water draw)
@@ -374,7 +377,7 @@ void HotWaterController::check_anti_stagnation_() {
     ESP_LOGW(TAG, "[ANTI-STAGNATION] Running weekly maintenance");
     ESP_LOGW(TAG, "Scheduled: Sunday 03:00 AM");
     ESP_LOGW(TAG, "Reason: %s", !pump_enabled_ ? "Pump disabled" : "Vacation mode");
-    ESP_LOGW(TAG, "Duration: %u seconds", ANTI_STAGNATION_RUNTIME);
+    ESP_LOGW(TAG, "Duration: %" PRIu32 " seconds", ANTI_STAGNATION_RUNTIME);
     ESP_LOGW(TAG, "Lockout: 30 minutes after completion");
     ESP_LOGW(TAG, "===========================================");
 
@@ -401,7 +404,7 @@ void HotWaterController::check_anti_stagnation_() {
   } else if (needs_anti_stagnation && wd == ANTI_STAG_DAY_OF_WEEK) {
     // Log status on the scheduled day
     static int last_log_hour = -1;
-    if (n.hour != last_log_hour && n.hour >= 0 && n.hour <= 6) {
+    if (n.hour != last_log_hour && n.hour <= 6) {
       if (anti_stag_ran_this_week) {
         ESP_LOGI(TAG, "[ANTI-STAGNATION] Already completed this week");
       } else {
@@ -480,7 +483,7 @@ void HotWaterController::check_thermal_stagnation_() {
       ESP_LOGW(TAG, "[THERMAL-STAGNATION] Return pipe heat-soak detected!");
       ESP_LOGW(TAG, "  Outlet=%.1f°C  Return=%.1f°C  Delta=%.1f°C (< %.1f°C threshold)",
                outlet, ret, delta, thermal_stagnation_delta_);
-      ESP_LOGW(TAG, "  Running pump for %u s to flush stagnant return water", THERMAL_STAGNATION_RUNTIME);
+      ESP_LOGW(TAG, "  Running pump for %" PRIu32 " s to flush stagnant return water", THERMAL_STAGNATION_RUNTIME);
       ESP_LOGW(TAG, "===========================================");
       thermal_stagnation_started_ = 0;
       last_thermal_stagnation_run_ = clock_->now().timestamp;
@@ -534,7 +537,7 @@ void HotWaterController::detect_disinfection_cycle_() {
       } else {
         // Still in cooldown period, skip this detection
         ESP_LOGD(TAG, "[DISINFECTION] High temp detected (%.1f°C) but in cooldown period (%ld seconds since last, need %ld)",
-                 t_now, time_since_last_disinfection, (long)DISINFECTION_COOLDOWN);
+                 t_now, (long) time_since_last_disinfection, (long)DISINFECTION_COOLDOWN);
       }
     }
   }
@@ -910,7 +913,7 @@ void HotWaterController::stop_pump(const char *reason) {
   last_cycle_duration_ = elapsed;
   last_cycle_energy_ = energy_sum_ / 1000.0f;  // Convert Wh to kWh
 
-  ESP_LOGI(TAG, "Pump cycle complete: duration=%us, energy=%.4f kWh (%u samples)",
+  ESP_LOGI(TAG, "Pump cycle complete: duration=%" PRIu32 "s, energy=%.4f kWh (%" PRIu32 " samples)",
            last_cycle_duration_, last_cycle_energy_, energy_samples_);
 
   // CRITICAL: Update baseline outlet temperature using slow-moving average
@@ -983,7 +986,7 @@ void HotWaterController::handle_button() {
 
     if (dur > 10000) {
       // VERY LONG PRESS (>10 seconds) - Reset learning matrix
-      ESP_LOGW(TAG, "Button held for %u ms - RESETTING LEARNING MATRIX", dur);
+      ESP_LOGW(TAG, "Button held for %" PRIu32 " ms - RESETTING LEARNING MATRIX", dur);
       reset_learning_matrix_();
 
       // FIX #4: visual feedback WITHOUT blocking. The old 6x delay(200) loop
@@ -1037,7 +1040,7 @@ void HotWaterController::save_learning_matrix_() {
   data.checksum = calculate_checksum_();
 
   if (pref_.save(&data)) {
-    ESP_LOGI(TAG, "Learning matrix saved to flash (checksum: 0x%08X)", data.checksum);
+    ESP_LOGI(TAG, "Learning matrix saved to flash (checksum: 0x%08" PRIX32 ")", data.checksum);
   } else {
     ESP_LOGW(TAG, "Failed to save learning matrix to flash!");
   }
@@ -1055,7 +1058,7 @@ void HotWaterController::load_learning_matrix_() {
   // FIX #11: deterministic format detection via magic/version instead of
   // hoping an old layout produces a different additive checksum.
   if (data.magic != MATRIX_MAGIC || data.version != MATRIX_VERSION) {
-    ESP_LOGW(TAG, "Learning matrix format mismatch (magic=0x%08X, version=%u) - resetting to typical pattern",
+    ESP_LOGW(TAG, "Learning matrix format mismatch (magic=0x%08" PRIX32 ", version=%u) - resetting to typical pattern",
              data.magic, data.version);
     init_default_pattern_();
     return;
@@ -1064,7 +1067,7 @@ void HotWaterController::load_learning_matrix_() {
   // Validate checksum (guards against flash corruption)
   uint32_t expected_checksum = calculate_checksum_(data.learn);
   if (data.checksum != expected_checksum) {
-    ESP_LOGW(TAG, "Learning matrix checksum mismatch (expected 0x%08X, got 0x%08X) - resetting to typical pattern",
+    ESP_LOGW(TAG, "Learning matrix checksum mismatch (expected 0x%08" PRIX32 ", got 0x%08" PRIX32 ") - resetting to typical pattern",
              expected_checksum, data.checksum);
     init_default_pattern_();
     return;
@@ -1077,7 +1080,7 @@ void HotWaterController::load_learning_matrix_() {
     }
   }
 
-  ESP_LOGI(TAG, "Learning matrix loaded from flash (checksum: 0x%08X)", data.checksum);
+  ESP_LOGI(TAG, "Learning matrix loaded from flash (checksum: 0x%08" PRIX32 ")", data.checksum);
   log_learning_matrix_();
 }
 

@@ -2,8 +2,7 @@ esphome:
   name: esphome-vortex-red
   name_add_mac_suffix: false
   comment: HotCirc hot water circulation controller
-  platformio_options:
-    board_build.arduino.memory_type: qio_opi
+  # platformio_options/memory_type entfernt - wird mit ESP-IDF ignoriert.
   on_boot:
     then:
       - lambda: |-
@@ -22,6 +21,11 @@ esp32:
 # alle 5 Minuten geschrieben, um den Flash zu schonen. (ESPHome-Default: 60s.)
 preferences:
   flash_write_interval: 5min
+
+# Optionale Zusatzfunktionen als Packages (gemeinsam fuer alle Varianten)
+packages:
+  # Schreibzugriff fuer den Lernmatrix-Editor (Heatmap-HTML)
+  matrix_edit: !include packages/esphome-hotcirc_matrix_edit.yaml
 
 external_components:
   - source:
