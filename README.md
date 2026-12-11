@@ -291,12 +291,6 @@ Use `Add` to strengthen a time range without overwriting what was learned, e.g. 
 
 > **Note:** *Apply* hands the matrix to ESPHome's preference store, which writes to flash in batches every 5 minutes (`preferences: flash_write_interval`). After an edit, keep the device powered for at least 5 minutes, otherwise the change is lost on a power cut.
 
-For scripts and other tools there is also the raw text input `Learning Matrix Write`. It takes one whole day as `<day>:<96 hex digits>` (day `0` = Monday ... `6` = Sunday, two hex digits per 30-minute slot starting at 00:00) and only changes the matrix in RAM; press *Save Learning Matrix* afterwards. Example, Monday 06:00-08:00 at 120 (`78` hex), everything else 0:
-
-```
-0:000000000000000000000000787878780000000000000000000000000000000000000000000000000000000000000000
-```
-
 ### Pump Control
 
 | Trigger | Condition | Run time | Runs when disabled | Skipped if return ≥ min. return temp |
@@ -623,7 +617,6 @@ All slider values are restored after a reboot (except Display Brightness on the 
 | Name | Description |
 |---|---|
 | Smart Plug IP Address | IP of the ESPHome smart plug (M5StickC/UEDX only, saved to flash) |
-| Learning Matrix Write | Raw access: writes one day of the learning matrix (`<day>:<96 hex digits>`). Changes RAM only; press *Save Learning Matrix* to persist |
 
 ### Button Actions
 
@@ -648,7 +641,7 @@ This applies to all three variants. The LED feedback is only available on the Re
 | `smart_plug` | Plug commands, reachability and state reconciliation |
 | `dim` | Display dimming stages (UEDX) |
 | `correlation` | NTC vs. DS18B20 comparison (Red) |
-| `matrix_edit` / `matrix_write` | Manual changes to the learning matrix |
+| `matrix_edit` | Manual changes to the learning matrix |
 
 ---
 
@@ -768,7 +761,7 @@ Reusable configuration parts live in `packages/`. The UEDX4646 variant uses all 
 
 - `esphome-hotcirc_gui.yaml` - LVGL GUI: QSPI display, fonts, images, main page with ECO arc and state colors, heatmap page, touch zones and the "Display Brightness" slider. Layout positions are set centrally as substitutions at the top of the file.
 - `esphome-hotcirc_dimming.yaml` - 3-stage dimming (active / dim / dark), wake-up handling and the "Display Dark Mode" switch
-- `esphome-hotcirc_matrix_edit.yaml` - matrix editor controls (`Matrix Edit ...`) and the raw `Learning Matrix Write` input, see [Editing the matrix](#editing-the-matrix). Needs the IDs `hotwater` and `learning_matrix_json` from the main YAML
+- `esphome-hotcirc_matrix_edit.yaml` - matrix editor controls (`Matrix Edit ...`), see [Editing the matrix](#editing-the-matrix). Needs the IDs `hotwater` and `learning_matrix_json` from the main YAML
 
 ESPHome merges the packages before validation, so they can reference IDs from the main YAML (e.g. `hotwater`, `outlet_temp`, `eco_level_config`) and vice versa.
 
