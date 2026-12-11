@@ -405,6 +405,23 @@ Below the heatmap, summary statistics are shown:
 - **Auto-refresh** - toggle automatic data refresh every 60 seconds
 - **Dark/Light theme** - switch between themes; preference is saved in local storage
 - **ECO level display** - the current ECO level is read from the device and shown alongside the heatmap
+- **Edit mode** - change the learning matrix by hand and write it back to the device (see below)
+
+### Editing the matrix
+
+Switch on **Edit mode** after loading the data to adjust the matrix manually, e.g. to pre-load fixed times on a new installation or to remove a pattern that no longer applies.
+
+- **Select cells:** drag to select a range, hold `Ctrl`/`⌘` to add to the selection, `Shift`-click to extend it. Clicking a day or a time selects the whole row or column. *All*, *Mon-Fri* and *Sat-Sun* select common blocks.
+- **Change values:** enter a value (0-255) and use *Set*, *Add*, *Subtract*, *Zero* or *= ECO level* (the slot just triggers the pump). Keyboard: `Enter` set, `+`/`-` add/subtract, `Del` zero, `Ctrl+Z` undo, `Esc` clear selection.
+- **Changed cells** are marked with a dot until they are written. The tooltip shows the previous value.
+- **Write to device** sends only the changed days and then presses *Save Learning Matrix*, so the matrix is saved. The page reloads the matrix afterwards and verifies the written values.
+- **Export/Import JSON** saves the matrix to a file and loads it again (same format as the `Learning Matrix JSON` sensor), e.g. as a backup before larger changes.
+
+Writing uses the `Learning Matrix Write` text entity, provided by the package `packages/esphome-hotcirc_matrix_edit.yaml`, which all three YAML files include. Each request carries one day as `<day>:<96 hex digits>` (day `0` = Monday ... `6` = Sunday, two hex digits per 30-minute slot). Auto-refresh is paused while editing.
+
+> **Note:** Written values are not fixed: the daily decay (x 0.98) applies to them as well, and while learning is enabled new water draws are added on top. Disabling learning (long press on the button) stops the learning, but not the decay. To keep a manual schedule, re-apply it from time to time.
+
+> **Note:** *Save Learning Matrix* hands the matrix to ESPHome's preference store, which writes to flash in batches every 5 minutes (`preferences: flash_write_interval`). After a manual edit, keep the device powered for at least 5 minutes, otherwise the change is lost on a power cut.
 
 ### How it works
 
@@ -562,6 +579,7 @@ All slider values are restored after a reboot (except Display Brightness on the 
 | Name | Description |
 |---|---|
 | Smart Plug IP Address | IP of the ESPHome smart plug (M5StickC/UEDX only, saved to flash) |
+| Learning Matrix Write | Writes one day of the learning matrix (`<day>:<96 hex digits>`), used by the heatmap editor. Changes RAM only; press *Save Learning Matrix* to persist |
 
 ### Button Actions
 
@@ -593,7 +611,7 @@ This applies to all three variants. The LED feedback is only available on the Re
 
 ### Prerequisites
 
-- A recent [ESPHome](https://esphome.io/) release (the configurations use `one_wire` + `dallas_temp`, `web_server` version 3, and on the UEDX variant `mipi_spi` and LVGL)
+- A recent [ESPHome](https://esphome.io/) release, tested with 2026.11.1 (the configurations use `one_wire` + `dallas_temp`, `web_server` version 3, `esphome: build_flags`, and on the UEDX variant `mipi_spi`, the `image` platform syntax and the LVGL 9 API)
 - One of the three supported boards (UEDX4646 interface PCB available on [Lectronz](https://lectronz.com/products/hotcirc-smart-hot-water-circulation-controller))
 - Two DS18B20 temperature sensors
 - An ESPHome-based smart plug (UEDX/M5StickC variants, see [Recommended Smart Plug](#recommended-smart-plug-nous-a1t)) or a Vortex BWO155 circulation pump with the special PCB (Red variant)
@@ -634,6 +652,8 @@ This applies to all three variants. The LED feedback is only available on the Re
 - **`anti_stagnation_interval`:** deprecated and ignored; anti-stagnation now runs every Sunday at 03:00. You can remove the parameter from your YAML.
 - **Water draw detection:** no YAML wiring is needed. The component hooks into the outlet sensor itself; the sensor only has to keep publishing every second.
 - **Log tag:** all controller logs use the tag `hotcirc`. Logger entries for the old tag `hotwater` can be removed.
+- **Red variant, `secrets.yaml`:** the component path is now `components` like in the other variants. The `local_path` entry in `secrets.yaml` is no longer used and can be removed.
+- **Matrix editor:** the write entity lives in `packages/esphome-hotcirc_matrix_edit.yaml`. If you maintain your own YAML, add it under `packages:` (`matrix_edit: !include packages/esphome-hotcirc_matrix_edit.yaml`), otherwise *Write to device* in the heatmap page has no target.
 
 ---
 
@@ -659,6 +679,7 @@ esphome-hotcirc/
   packages/
     esphome-hotcirc_gui.yaml               # LVGL GUI (UEDX4646 round display)
     esphome-hotcirc_dimming.yaml           # 3-stage display dimming / burn-in protection
+    esphome-hotcirc_matrix_edit.yaml       # Write access for the heatmap matrix editor (all variants)
     pump_icon.png                          # Pump icon (static)
     pump_icon_f0.png ... pump_icon_f2.png  # Pump icon animation frames
     pump_icon.xcf                          # GIMP source for the pump icon
@@ -696,12 +717,13 @@ The `esphome_hotcirc` component (`components/esphome_hotcirc/`) implements the `
 
 All internal timing is based on wrap-safe `millis()` differences, so the controller keeps working correctly beyond the 49-day `millis()` rollover.
 
-### GUI Packages
+### Packages
 
-The UEDX4646 variant pulls in reusable packages from `packages/`:
+Reusable configuration parts live in `packages/`. The UEDX4646 variant uses all three, the Red and M5StickC variants only the matrix editor package:
 
 - `esphome-hotcirc_gui.yaml` - LVGL GUI: QSPI display, fonts, images, main page with ECO arc and state colors, heatmap page, touch zones and the "Display Brightness" slider. Layout positions are set centrally as substitutions at the top of the file.
 - `esphome-hotcirc_dimming.yaml` - 3-stage dimming (active / dim / dark), wake-up handling and the "Display Dark Mode" switch
+- `esphome-hotcirc_matrix_edit.yaml` - the `Learning Matrix Write` text entity used by the heatmap editor. Needs the IDs `hotwater` and `learning_matrix_json` from the main YAML
 
 ESPHome merges the packages before validation, so they can reference IDs from the main YAML (e.g. `hotwater`, `outlet_temp`, `eco_level_config`) and vice versa.
 

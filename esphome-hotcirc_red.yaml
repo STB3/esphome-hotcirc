@@ -30,7 +30,9 @@ packages:
 external_components:
   - source:
       type: local
-      path: !secret local_path
+      # Lokaler Komponentenordner wie bei UEDX/M5Stick - damit wird keine
+      # secrets.yaml mehr benoetigt (vorher: !secret local_path).
+      path: components
     components: [esphome_hotcirc]
 
 logger:
