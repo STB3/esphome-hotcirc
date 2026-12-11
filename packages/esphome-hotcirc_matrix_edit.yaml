@@ -1,8 +1,21 @@
 # ============================================================================
-# HotCirc - Lernmatrix-Editor (Schreibzugriff)
+# HotCirc - Lernmatrix-Editor
 # ----------------------------------------------------------------------------
-# Optionales Package: ermoeglicht das Bearbeiten der Lernmatrix ueber den
-# Matrix-Editor in ESPHome_HotCirc_heatmap_ha_style.html.
+# Bearbeiten der Lernmatrix direkt ueber die Web-Oberflaeche des Geraets
+# (oder Home Assistant), ohne Zusatzsoftware:
+#
+#   Matrix Edit Day    Tag oder Tagesgruppe (Mon ... Sun, Mon-Fri, Sat-Sun, All)
+#   Matrix Edit From   Beginn des Zeitraums (00:00 ... 23:30)
+#   Matrix Edit To     Ende des Zeitraums   (00:30 ... 24:00, exklusiv)
+#   Matrix Edit Mode   Set / Add / Subtract / Set to ECO level
+#   Matrix Edit Value  Wert 0-255 (bei "Set to ECO level" ignoriert)
+#   Matrix Edit Apply  Button: wendet die Aenderung an und speichert
+#
+# Beispiel: Mon-Fri, 06:00 bis 08:00, Set, 120 -> Apply
+#           setzt die Slots 06:00, 06:30, 07:00 und 07:30 aller Werktage auf 120.
+#
+# Zusaetzlich fuer Werkzeuge/Power-User: "Learning Matrix Write" nimmt einen
+# ganzen Tag als "<day>:<96 hex chars>" entgegen (siehe unten).
 #
 # Einbinden in der Hardware-YAML:
 #   packages:
@@ -11,13 +24,252 @@
 # Voraussetzungen in der einbindenden YAML (in allen Varianten vorhanden):
 #   - esphome_hotcirc-Component mit  id: hotwater
 #   - text_sensor "Learning Matrix JSON" mit  id: learning_matrix_json
-#   - button "Save Learning Matrix" (zum Persistieren nach dem Editieren)
 #
-# Die text:-Liste wird von ESPHome mit einer evtl. vorhandenen text:-Liste
-# der Haupt-YAML zusammengefuehrt (z. B. "Smart Plug IP Address").
+# Die Listen (select:, number:, button:, text:) werden von ESPHome mit den
+# gleichnamigen Listen der Haupt-YAML zusammengefuehrt.
+#
+# Hinweis Flash: Apply speichert die Matrix sofort in den Preference-Speicher.
+# Der eigentliche Flash-Schreibvorgang erfolgt gebuendelt alle 5 Minuten
+# (preferences: flash_write_interval in der Haupt-YAML).
 # ============================================================================
 
+select:
+  - platform: template
+    name: "Matrix Edit Day"
+    id: matrix_edit_day
+    icon: "mdi:calendar-week"
+    entity_category: config
+    optimistic: true
+    options:
+      - "Mon"
+      - "Tue"
+      - "Wed"
+      - "Thu"
+      - "Fri"
+      - "Sat"
+      - "Sun"
+      - "Mon-Fri"
+      - "Sat-Sun"
+      - "All"
+    initial_option: "Mon-Fri"
+
+  - platform: template
+    name: "Matrix Edit From"
+    id: matrix_edit_from
+    icon: "mdi:clock-start"
+    entity_category: config
+    optimistic: true
+    options:
+      - "00:00"
+      - "00:30"
+      - "01:00"
+      - "01:30"
+      - "02:00"
+      - "02:30"
+      - "03:00"
+      - "03:30"
+      - "04:00"
+      - "04:30"
+      - "05:00"
+      - "05:30"
+      - "06:00"
+      - "06:30"
+      - "07:00"
+      - "07:30"
+      - "08:00"
+      - "08:30"
+      - "09:00"
+      - "09:30"
+      - "10:00"
+      - "10:30"
+      - "11:00"
+      - "11:30"
+      - "12:00"
+      - "12:30"
+      - "13:00"
+      - "13:30"
+      - "14:00"
+      - "14:30"
+      - "15:00"
+      - "15:30"
+      - "16:00"
+      - "16:30"
+      - "17:00"
+      - "17:30"
+      - "18:00"
+      - "18:30"
+      - "19:00"
+      - "19:30"
+      - "20:00"
+      - "20:30"
+      - "21:00"
+      - "21:30"
+      - "22:00"
+      - "22:30"
+      - "23:00"
+      - "23:30"
+    initial_option: "06:00"
+
+  - platform: template
+    name: "Matrix Edit To"
+    id: matrix_edit_to
+    icon: "mdi:clock-end"
+    entity_category: config
+    optimistic: true
+    options:
+      - "00:30"
+      - "01:00"
+      - "01:30"
+      - "02:00"
+      - "02:30"
+      - "03:00"
+      - "03:30"
+      - "04:00"
+      - "04:30"
+      - "05:00"
+      - "05:30"
+      - "06:00"
+      - "06:30"
+      - "07:00"
+      - "07:30"
+      - "08:00"
+      - "08:30"
+      - "09:00"
+      - "09:30"
+      - "10:00"
+      - "10:30"
+      - "11:00"
+      - "11:30"
+      - "12:00"
+      - "12:30"
+      - "13:00"
+      - "13:30"
+      - "14:00"
+      - "14:30"
+      - "15:00"
+      - "15:30"
+      - "16:00"
+      - "16:30"
+      - "17:00"
+      - "17:30"
+      - "18:00"
+      - "18:30"
+      - "19:00"
+      - "19:30"
+      - "20:00"
+      - "20:30"
+      - "21:00"
+      - "21:30"
+      - "22:00"
+      - "22:30"
+      - "23:00"
+      - "23:30"
+      - "24:00"
+    initial_option: "08:00"
+
+  - platform: template
+    name: "Matrix Edit Mode"
+    id: matrix_edit_mode
+    icon: "mdi:pencil"
+    entity_category: config
+    optimistic: true
+    options:
+      - "Set"
+      - "Add"
+      - "Subtract"
+      - "Set to ECO level"
+    initial_option: "Set"
+
+number:
+  - platform: template
+    name: "Matrix Edit Value"
+    id: matrix_edit_value
+    icon: "mdi:numeric"
+    entity_category: config
+    min_value: 0
+    max_value: 255
+    step: 5
+    initial_value: 120
+    optimistic: true
+    mode: slider
+
+button:
+  - platform: template
+    name: "Matrix Edit Apply"
+    id: matrix_edit_apply
+    icon: "mdi:check-bold"
+    entity_category: config
+    on_press:
+      - lambda: |-
+          // Auswahl ueber den Index lesen (unabhaengig von der String-API
+          // der jeweiligen ESPHome-Version). Reihenfolge = options-Listen oben.
+          auto day_i  = id(matrix_edit_day).active_index();
+          auto from_i = id(matrix_edit_from).active_index();
+          auto to_i   = id(matrix_edit_to).active_index();
+          auto mode_i = id(matrix_edit_mode).active_index();
+          if (!day_i.has_value() || !from_i.has_value() ||
+              !to_i.has_value() || !mode_i.has_value()) {
+            ESP_LOGW("matrix_edit", "Selection incomplete - nothing changed");
+            return;
+          }
+
+          // Tage: 0-6 = Mon..Sun, 7 = Mon-Fri, 8 = Sat-Sun, 9 = All
+          int d_first, d_last;
+          switch (*day_i) {
+            case 7:  d_first = 0; d_last = 4; break;
+            case 8:  d_first = 5; d_last = 6; break;
+            case 9:  d_first = 0; d_last = 6; break;
+            default: d_first = d_last = (int) *day_i; break;
+          }
+
+          // Slots: From-Index = erster Slot, To-Index = letzter Slot
+          // ("To" ist die Endzeit, exklusiv: 08:00 -> letzter Slot 07:30)
+          const int s_first = (int) *from_i;
+          const int s_last  = (int) *to_i;
+          if (s_last < s_first) {
+            ESP_LOGW("matrix_edit", "'To' is before 'From' - nothing changed");
+            return;
+          }
+
+          // Modus: 0 = Set, 1 = Add, 2 = Subtract, 3 = Set to ECO level
+          const int mode = (int) *mode_i;
+          int value = (int) lroundf(id(matrix_edit_value).state);
+          if (mode == 3) value = (int) id(hotwater).SCHEDULE_THRESHOLD;
+          if (value < 0) value = 0;
+          if (value > 255) value = 255;
+
+          int changed = 0;
+          for (int d = d_first; d <= d_last; d++) {
+            for (int s = s_first; s <= s_last; s++) {
+              int v = id(hotwater).learn_[d][s];
+              switch (mode) {
+                case 1:  v += value; break;
+                case 2:  v -= value; break;
+                default: v  = value; break;   // Set / Set to ECO level
+              }
+              if (v < 0) v = 0;
+              if (v > 255) v = 255;
+              if (id(hotwater).learn_[d][s] != (uint8_t) v) changed++;
+              id(hotwater).learn_[d][s] = (uint8_t) v;
+            }
+          }
+
+          // Log-Texte selbst bilden (keine Abhaengigkeit vom Rueckgabetyp
+          // von current_option(), der sich zwischen ESPHome-Versionen aendert)
+          static const char *const DAY_NAMES[] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat",
+                                                  "Sun", "Mon-Fri", "Sat-Sun", "All"};
+          static const char *const MODE_NAMES[] = {"Set", "Add", "Subtract", "Set to ECO level"};
+          const int end_min = (s_last + 1) * 30;
+          ESP_LOGI("matrix_edit", "%s %s %02d:%02d-%02d:%02d, value %d: %d slot(s) changed",
+                   MODE_NAMES[mode], DAY_NAMES[*day_i],
+                   s_first / 2, (s_first % 2) * 30, end_min / 60, end_min % 60,
+                   value, changed);
+
+          if (changed > 0) id(hotwater).save_learning_matrix();
+          id(learning_matrix_json).update();
+
 text:
+  # Rohzugang fuer Werkzeuge / Power-User.
   # Format: "<day>:<96 hex chars>" - day 0 = Mon ... 6 = Sun, followed by the
   # 48 slot values (0-255) as two hex digits each. Only changes the matrix in
   # RAM; the editor presses "Save Learning Matrix" afterwards to persist it.

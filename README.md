@@ -18,6 +18,7 @@ Three hardware variants are supported, all sharing the same core component.
 - [How It Works](#how-it-works)
   - [Water Draw Detection](#water-draw-detection)
   - [Learning Matrix](#learning-matrix)
+  - [Editing the Matrix](#editing-the-matrix)
   - [Pump Control](#pump-control)
   - [Vacation Mode](#vacation-mode)
   - [Disinfection Cycle](#disinfection-cycle)
@@ -249,6 +250,53 @@ The learning matrix is a 7-day by 48-slot grid (one slot per 30-minute period). 
 
 **Persistence:** The matrix is saved to flash after each daily decay, on manual save, and after a reset. Saved data carries a magic word (`HCR1`), a layout version and a checksum. If any of these does not match on boot, the matrix is re-initialized with the default pattern.
 
+### Editing the Matrix
+
+The learning matrix can be changed directly in the device's own web interface (`http://<device-IP>/`) or in Home Assistant, e.g. to pre-load fixed times on a new installation or to remove a pattern that no longer applies. The controls are part of the package `packages/esphome-hotcirc_matrix_edit.yaml`, which all three YAML files include. They are listed as configuration entities:
+
+| Control | Purpose |
+|---|---|
+| Matrix Edit Day | `Mon` ... `Sun`, `Mon-Fri`, `Sat-Sun` or `All` |
+| Matrix Edit From | Start of the time range (`00:00` ... `23:30`) |
+| Matrix Edit To | End of the time range (`00:30` ... `24:00`, exclusive) |
+| Matrix Edit Mode | `Set`, `Add`, `Subtract` or `Set to ECO level` |
+| Matrix Edit Value | Value 0-255 (ignored for `Set to ECO level`) |
+| Matrix Edit Apply | Applies the change and saves the matrix |
+
+**Example:** Day `Mon-Fri`, From `06:00`, To `08:00`, Mode `Set`, Value `120`, then press **Matrix Edit Apply**. The slots 06:00, 06:30, 07:00 and 07:30 of all weekdays are set to 120. With the default ECO level of 120, the pump will now run at these times.
+
+**Modes:**
+
+| Mode | Effect on each slot in the range |
+|---|---|
+| `Set` | Replaces the current value with *Value* |
+| `Add` | Adds *Value* to the current value (max. 255) |
+| `Subtract` | Subtracts *Value* from the current value (min. 0) |
+| `Set to ECO level` | Replaces the current value with the current ECO level, i.e. the lowest value that still triggers the pump |
+
+`Add` and `Subtract` keep the learned pattern and only shift it up or down. Example with *Value* `40` on four slots that currently hold 30, 90, 110 and 0:
+
+| Mode | Result |
+|---|---|
+| `Set` | 40, 40, 40, 40 |
+| `Add` | 70, 130, 150, 40 |
+| `Subtract` | 0, 50, 70, 0 |
+
+Use `Add` to strengthen a time range without overwriting what was learned, e.g. to push slots just below the ECO level over it. `Add` with `40` has the same effect as one detected water draw. Use `Subtract` to weaken a range where the pump runs too often, without clearing it completely. `Set` with value `0` clears a range.
+
+- Results are clamped to 0-255. The log (tag `matrix_edit`) reports how many slots were changed.
+- The heatmap page on the display and the `Learning Matrix JSON` sensor update immediately.
+
+> **Note:** Edited values are not fixed: the daily decay (x 0.98) applies to them as well, and while learning is enabled new water draws are added on top. Disabling learning (long press on the button) stops the learning, but not the decay. To keep a manual schedule, re-apply it from time to time.
+
+> **Note:** *Apply* hands the matrix to ESPHome's preference store, which writes to flash in batches every 5 minutes (`preferences: flash_write_interval`). After an edit, keep the device powered for at least 5 minutes, otherwise the change is lost on a power cut.
+
+For scripts and other tools there is also the raw text input `Learning Matrix Write`. It takes one whole day as `<day>:<96 hex digits>` (day `0` = Monday ... `6` = Sunday, two hex digits per 30-minute slot starting at 00:00) and only changes the matrix in RAM; press *Save Learning Matrix* afterwards. Example, Monday 06:00-08:00 at 120 (`78` hex), everything else 0:
+
+```
+0:000000000000000000000000787878780000000000000000000000000000000000000000000000000000000000000000
+```
+
 ### Pump Control
 
 | Trigger | Condition | Run time | Runs when disabled | Skipped if return ≥ min. return temp |
@@ -407,23 +455,6 @@ Below the heatmap, summary statistics are shown:
 - **Auto-refresh** - toggle automatic data refresh every 60 seconds
 - **Dark/Light theme** - switch between themes; preference is saved in local storage
 - **ECO level display** - the current ECO level is read from the device and shown alongside the heatmap
-- **Edit mode** - change the learning matrix by hand and write it back to the device (see below)
-
-### Editing the matrix
-
-Switch on **Edit mode** after loading the data to adjust the matrix manually, e.g. to pre-load fixed times on a new installation or to remove a pattern that no longer applies.
-
-- **Select cells:** drag to select a range, hold `Ctrl`/`⌘` to add to the selection, `Shift`-click to extend it. Clicking a day or a time selects the whole row or column. *All*, *Mon-Fri* and *Sat-Sun* select common blocks.
-- **Change values:** enter a value (0-255) and use *Set*, *Add*, *Subtract*, *Zero* or *= ECO level* (the slot just triggers the pump). Keyboard: `Enter` set, `+`/`-` add/subtract, `Del` zero, `Ctrl+Z` undo, `Esc` clear selection.
-- **Changed cells** are marked with a dot until they are written. The tooltip shows the previous value.
-- **Write to device** sends only the changed days and then presses *Save Learning Matrix*, so the matrix is saved. The page reloads the matrix afterwards and verifies the written values.
-- **Export/Import JSON** saves the matrix to a file and loads it again (same format as the `Learning Matrix JSON` sensor), e.g. as a backup before larger changes.
-
-Writing uses the `Learning Matrix Write` text entity, provided by the package `packages/esphome-hotcirc_matrix_edit.yaml`, which all three YAML files include. Each request carries one day as `<day>:<96 hex digits>` (day `0` = Monday ... `6` = Sunday, two hex digits per 30-minute slot). Auto-refresh is paused while editing.
-
-> **Note:** Written values are not fixed: the daily decay (x 0.98) applies to them as well, and while learning is enabled new water draws are added on top. Disabling learning (long press on the button) stops the learning, but not the decay. To keep a manual schedule, re-apply it from time to time.
-
-> **Note:** *Save Learning Matrix* hands the matrix to ESPHome's preference store, which writes to flash in batches every 5 minutes (`preferences: flash_write_interval`). After a manual edit, keep the device powered for at least 5 minutes, otherwise the change is lost on a power cut.
 
 ### How it works
 
@@ -561,6 +592,7 @@ Trigger names in `Pump Status`: `Manual Button`, `Web UI`, `Water Draw`, `Schedu
 | Test Smart Plug Connection | Check plug reachability and relay state (M5StickC/UEDX only) |
 | Factory Reset | Erase all stored settings and reboot |
 | Safe Mode Boot | Reboot into ESPHome safe mode |
+| Matrix Edit Apply | Apply the matrix edit selected below, see [Editing the matrix](#editing-the-matrix) |
 
 **Number controls:**
 
@@ -573,15 +605,25 @@ Trigger names in `Pump Status`: `Manual Button`, `Web UI`, `Water Draw`, `Schedu
 | Pump Flow Rate | 10 - 40 | 1.0 | 20 | For the energy calculation (L/min) |
 | ECO Level | 0 - 255 | 5 | 120 | Learning schedule threshold |
 | Display Brightness | 10 - 255 | 5 | 64 | Display brightness in the active stage (UEDX only) |
+| Matrix Edit Value | 0 - 255 | 5 | 120 | Value for the matrix editor (not restored) |
 
-All slider values are restored after a reboot (except Display Brightness on the UEDX variant). Flash writes are batched and written every 5 minutes, so a change made just before a power loss may be lost. The *Initial* value only applies on the very first boot.
+All slider values are restored after a reboot (except Display Brightness on the UEDX variant and Matrix Edit Value). Flash writes are batched and written every 5 minutes, so a change made just before a power loss may be lost. The *Initial* value only applies on the very first boot.
+
+**Selects (matrix editor, not restored after reboot):**
+
+| Name | Options |
+|---|---|
+| Matrix Edit Day | Mon ... Sun, Mon-Fri, Sat-Sun, All |
+| Matrix Edit From | 00:00 ... 23:30 |
+| Matrix Edit To | 00:30 ... 24:00 |
+| Matrix Edit Mode | Set, Add, Subtract, Set to ECO level |
 
 **Text inputs:**
 
 | Name | Description |
 |---|---|
 | Smart Plug IP Address | IP of the ESPHome smart plug (M5StickC/UEDX only, saved to flash) |
-| Learning Matrix Write | Writes one day of the learning matrix (`<day>:<96 hex digits>`), used by the heatmap editor. Changes RAM only; press *Save Learning Matrix* to persist |
+| Learning Matrix Write | Raw access: writes one day of the learning matrix (`<day>:<96 hex digits>`). Changes RAM only; press *Save Learning Matrix* to persist |
 
 ### Button Actions
 
@@ -606,6 +648,7 @@ This applies to all three variants. The LED feedback is only available on the Re
 | `smart_plug` | Plug commands, reachability and state reconciliation |
 | `dim` | Display dimming stages (UEDX) |
 | `correlation` | NTC vs. DS18B20 comparison (Red) |
+| `matrix_edit` / `matrix_write` | Manual changes to the learning matrix |
 
 ---
 
@@ -655,7 +698,7 @@ This applies to all three variants. The LED feedback is only available on the Re
 - **Water draw detection:** no YAML wiring is needed. The component hooks into the outlet sensor itself; the sensor only has to keep publishing every second.
 - **Log tag:** all controller logs use the tag `hotcirc`. Logger entries for the old tag `hotwater` can be removed.
 - **Red variant, `secrets.yaml`:** the component path is now `components` like in the other variants. The `local_path` entry in `secrets.yaml` is no longer used and can be removed.
-- **Matrix editor:** the write entity lives in `packages/esphome-hotcirc_matrix_edit.yaml`. If you maintain your own YAML, add it under `packages:` (`matrix_edit: !include packages/esphome-hotcirc_matrix_edit.yaml`), otherwise *Write to device* in the heatmap page has no target.
+- **Matrix editor:** the editor controls live in `packages/esphome-hotcirc_matrix_edit.yaml`. If you maintain your own YAML, add it under `packages:` (`matrix_edit: !include packages/esphome-hotcirc_matrix_edit.yaml`).
 
 ---
 
@@ -681,7 +724,7 @@ esphome-hotcirc/
   packages/
     esphome-hotcirc_gui.yaml               # LVGL GUI (UEDX4646 round display)
     esphome-hotcirc_dimming.yaml           # 3-stage display dimming / burn-in protection
-    esphome-hotcirc_matrix_edit.yaml       # Write access for the heatmap matrix editor (all variants)
+    esphome-hotcirc_matrix_edit.yaml       # Learning matrix editor controls (all variants)
     pump_icon.png                          # Pump icon (static)
     pump_icon_f0.png ... pump_icon_f2.png  # Pump icon animation frames
     pump_icon.xcf                          # GIMP source for the pump icon
@@ -725,7 +768,7 @@ Reusable configuration parts live in `packages/`. The UEDX4646 variant uses all 
 
 - `esphome-hotcirc_gui.yaml` - LVGL GUI: QSPI display, fonts, images, main page with ECO arc and state colors, heatmap page, touch zones and the "Display Brightness" slider. Layout positions are set centrally as substitutions at the top of the file.
 - `esphome-hotcirc_dimming.yaml` - 3-stage dimming (active / dim / dark), wake-up handling and the "Display Dark Mode" switch
-- `esphome-hotcirc_matrix_edit.yaml` - the `Learning Matrix Write` text entity used by the heatmap editor. Needs the IDs `hotwater` and `learning_matrix_json` from the main YAML
+- `esphome-hotcirc_matrix_edit.yaml` - matrix editor controls (`Matrix Edit ...`) and the raw `Learning Matrix Write` input, see [Editing the matrix](#editing-the-matrix). Needs the IDs `hotwater` and `learning_matrix_json` from the main YAML
 
 ESPHome merges the packages before validation, so they can reference IDs from the main YAML (e.g. `hotwater`, `outlet_temp`, `eco_level_config`) and vice versa.
 
